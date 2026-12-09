@@ -15,8 +15,11 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
+use webkit6::javascriptcore::Value;
 use webkit6::prelude::*;
 use webkit6::{LoadEvent, NavigationPolicyDecision, PolicyDecisionType, WebContext, WebView};
+
+use crate::find_bar::{FindQuery, FindStatus};
 
 pub use scheme::DocumentDir;
 
@@ -111,6 +114,44 @@ impl Preview {
         self.call("lectern.scrollToFraction(fraction)", &args.end(), |_| {});
     }
 
+    /// Highlights every match of `query` in the rendered text and scrolls to
+    /// the first one on or below the visible area. The page keeps the query
+    /// and re-applies it after each render.
+    pub fn find(&self, query: &FindQuery, done: impl FnOnce(FindStatus) + 'static) {
+        if !self.state.page_loaded.get() {
+            return done(FindStatus::Idle);
+        }
+        let args = glib::VariantDict::new(None);
+        args.insert("query", query.text.as_str());
+        // Booleans travel as 0/1, see `render`.
+        args.insert("caseSensitive", i32::from(query.case_sensitive));
+        args.insert("regex", i32::from(query.regex));
+        self.call(
+            "return lectern.find(query, caseSensitive === 1, regex === 1)",
+            &args.end(),
+            |value| done(find_status(value)),
+        );
+    }
+
+    /// Moves to the next (or previous) match, wrapping around.
+    pub fn find_step(&self, forward: bool, done: impl FnOnce(FindStatus) + 'static) {
+        if !self.state.page_loaded.get() {
+            return done(FindStatus::Idle);
+        }
+        let args = glib::VariantDict::new(None);
+        args.insert("step", if forward { 1 } else { -1 });
+        self.call("return lectern.findStep(step)", &args.end(), |value| {
+            done(find_status(value))
+        });
+    }
+
+    pub fn clear_find(&self) {
+        if self.state.page_loaded.get() {
+            let no_args = glib::VariantDict::new(None).end();
+            self.call("lectern.clearFind()", &no_args, |_| {});
+        }
+    }
+
     /// Changes zoom by `steps` (positive = larger); `0` resets to 100 %.
     pub fn zoom(&self, steps: i32) {
         let level = match steps {
@@ -164,9 +205,10 @@ impl Preview {
         self.state.page_loaded.get() && self.state.completed.get() == self.state.requested.get()
     }
 
-    /// Calls page JavaScript; script errors are logged, never shown, since the
+    /// Calls page JavaScript and hands its return value to `done` (`None` if
+    /// the script failed). Script errors are logged, never shown, since the
     /// page itself degrades gracefully (KaTeX/Mermaid render error text).
-    fn call(&self, body: &str, args: &glib::Variant, done: impl FnOnce(bool) + 'static) {
+    fn call(&self, body: &str, args: &glib::Variant, done: impl FnOnce(Option<Value>) + 'static) {
         self.view.call_async_javascript_function(
             body,
             Some(args),
@@ -177,7 +219,7 @@ impl Preview {
                 if let Err(error) = &result {
                     log::error!("preview script failed: {error}");
                 }
-                done(result.is_ok());
+                done(result.ok());
             },
         );
     }
@@ -215,6 +257,23 @@ impl Preview {
                 handle_link(view, &uri, &state.document_dir, &open_markdown);
                 true
             });
+    }
+}
+
+/// Reads the `{ current, total, error }` object returned by `lectern.find`.
+fn find_status(value: Option<Value>) -> FindStatus {
+    let Some(value) = value.filter(|value| value.is_object()) else {
+        return FindStatus::Idle;
+    };
+    let field = |name| value.object_get_property(name);
+
+    if let Some(error) = field("error").filter(Value::is_string) {
+        return FindStatus::Error(error.to_str().into());
+    }
+    let number = |name| field(name).map_or(0, |v| u32::try_from(v.to_int32()).unwrap_or(0));
+    FindStatus::Matches {
+        current: number("current"),
+        total: number("total"),
     }
 }
 
