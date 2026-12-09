@@ -13,6 +13,9 @@
   --code-bg: rgb(0 0 6 / 5%);
   --link: #1c71d8;
   --quote-bar: rgb(0 0 6 / 20%);
+  /* Find-in-page highlights: every match, and the current match. */
+  --find-match: rgb(246 211 45 / 45%);
+  --find-current: rgb(255 120 0 / 60%);
 
   --font-body: "Adwaita Sans", Cantarell, "Noto Sans", "Noto Sans CJK SC", "Noto Color Emoji", sans-serif;
   --font-mono: "Adwaita Mono", "Noto Sans Mono", "Noto Sans Mono CJK SC", monospace;
@@ -30,6 +33,8 @@
   --code-bg: rgb(255 255 255 / 7%);
   --link: #78aeed;
   --quote-bar: rgb(255 255 255 / 25%);
+  --find-match: rgb(229 165 10 / 35%);
+  --find-current: rgb(255 120 0 / 65%);
   color-scheme: dark;
 }
 
@@ -151,4 +156,13 @@ li > input[type="checkbox"] {
   color: var(--muted);
   border-top: 1px solid var(--border);
   margin-top: 3em;
+}
+
+/* Find-in-page matches, registered by page.js with CSS.highlights. */
+::highlight(find) {
+  background-color: var(--find-match);
+}
+
+::highlight(find-current) {
+  background-color: var(--find-current);
 }

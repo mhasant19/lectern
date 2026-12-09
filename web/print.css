@@ -14,6 +14,9 @@
   --code-bg: #f4f4f4;
   --link: #1a5fb4;
   --quote-bar: #bbbbbb;
+  /* An open find bar must not mark up the exported PDF. */
+  --find-match: transparent;
+  --find-current: transparent;
   color-scheme: light;
 }
 
