@@ -4,6 +4,7 @@
 //! - `markdown`  Markdown → sanitized HTML (no GTK)
 //! - `preview`   WebKitGTK view and its `lectern://` scheme
 //! - `editor`    GtkSourceView editor
+//! - `find_bar`  find and replace bar (searching is done by editor/preview)
 //! - `document`  reading/writing files
 //! - `export`    PDF export dialog and printing
 //! - `window`    one document window; `app` the application around them
@@ -13,6 +14,7 @@ mod default_app_service;
 mod document;
 mod editor;
 mod export;
+mod find_bar;
 mod markdown;
 mod preview;
 mod settings;
