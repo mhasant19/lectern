@@ -16,6 +16,10 @@ const ACCELS: &[(&str, &[&str])] = &[
     ("win.save", &["<Control>s"]),
     ("win.edit-mode", &["<Control>e"]),
     ("win.export-pdf", &["<Control><Shift>e"]),
+    ("win.find", &["<Control>f"]),
+    ("win.find-replace", &["<Control>h"]),
+    ("win.find-next", &["<Control>g"]),
+    ("win.find-previous", &["<Control><Shift>g"]),
     (
         "win.zoom-in",
         &["<Control>plus", "<Control>equal", "<Control>KP_Add"],
@@ -32,10 +36,16 @@ pub fn primary_accel(action: &str) -> Option<&'static str> {
 }
 
 /// Actions that need an open document.
-const DOCUMENT_ACTIONS: [&str; 6] = [
+const DOCUMENT_ACTIONS: [&str; 12] = [
     "save",
     "edit-mode",
     "export-pdf",
+    "find",
+    "find-replace",
+    "find-next",
+    "find-previous",
+    "replace",
+    "replace-all",
     "zoom-in",
     "zoom-out",
     "zoom-reset",
@@ -51,6 +61,12 @@ pub fn install(window: &LecternWindow) {
     gtk_window.add_action(&simple(window, "zoom-in", |w| w.inner.preview.zoom(1)));
     gtk_window.add_action(&simple(window, "zoom-out", |w| w.inner.preview.zoom(-1)));
     gtk_window.add_action(&simple(window, "zoom-reset", |w| w.inner.preview.zoom(0)));
+    gtk_window.add_action(&simple(window, "find", |w| w.open_find(false)));
+    gtk_window.add_action(&simple(window, "find-replace", |w| w.open_find(true)));
+    gtk_window.add_action(&simple(window, "find-next", |w| w.find_step(true)));
+    gtk_window.add_action(&simple(window, "find-previous", |w| w.find_step(false)));
+    gtk_window.add_action(&simple(window, "replace", LecternWindow::replace_current));
+    gtk_window.add_action(&simple(window, "replace-all", LecternWindow::replace_all));
     gtk_window.add_action(&edit_mode_action(window));
 
     for (action, accels) in ACCELS {
@@ -117,6 +133,7 @@ impl LecternWindow {
             widgets.paned.set_position(widgets.paned.width() / 2);
             self.inner.editor.focus();
         }
+        self.on_find_target_changed();
         log::debug!("edit mode: {editing}");
     }
 

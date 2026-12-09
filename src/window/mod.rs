@@ -8,6 +8,7 @@
 //!    └─ AdwToolbarView
 //!       ├─ AdwHeaderBar   [Open] title [Save] [Edit] [Menu]
 //!       ├─ AdwBanner      "make lectern the default" (first launch only)
+//!       ├─ GtkSearchBar   find and replace (Ctrl+F, Ctrl+H)
 //!       └─ GtkStack
 //!          ├─ "empty"     AdwStatusPage with an Open button
 //!          └─ "document"  GtkPaned: editor (edit mode only) | preview
@@ -17,6 +18,7 @@
 //! left with the preview updating live on the right.
 
 mod actions;
+mod find;
 mod widgets;
 
 use std::cell::{Cell, RefCell};
@@ -75,6 +77,7 @@ impl LecternWindow {
         let window = Self { inner };
         window.follow_style();
         window.connect_editor();
+        find::connect(&window);
         actions::install(&window);
         window
     }

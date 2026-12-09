@@ -6,6 +6,7 @@ use gtk::gio;
 
 use crate::APP_ID;
 use crate::editor::Editor;
+use crate::find_bar::FindBar;
 use crate::preview::Preview;
 
 /// Widgets the window needs to reach after construction.
@@ -16,6 +17,7 @@ pub struct Widgets {
     pub banner: adw::Banner,
     pub stack: gtk::Stack,
     pub paned: gtk::Paned,
+    pub find_bar: FindBar,
 }
 
 impl Widgets {
@@ -45,6 +47,8 @@ impl Widgets {
         let content = adw::ToolbarView::new();
         content.add_top_bar(&header_bar(&title));
         content.add_top_bar(&banner);
+        let find_bar = FindBar::new();
+        content.add_top_bar(&find_bar.bar);
         content.set_content(Some(&stack));
 
         let toasts = adw::ToastOverlay::new();
@@ -65,6 +69,7 @@ impl Widgets {
             banner,
             stack,
             paned,
+            find_bar,
         }
     }
 }
@@ -100,6 +105,10 @@ fn main_menu() -> gio::Menu {
     let document = gio::Menu::new();
     document.append_item(&menu_item("Export PDF…", "win.export-pdf"));
 
+    let find = gio::Menu::new();
+    find.append_item(&menu_item("Find…", "win.find"));
+    find.append_item(&menu_item("Find and Replace…", "win.find-replace"));
+
     let view = gio::Menu::new();
     view.append_item(&menu_item("Zoom In", "win.zoom-in"));
     view.append_item(&menu_item("Zoom Out", "win.zoom-out"));
@@ -111,6 +120,7 @@ fn main_menu() -> gio::Menu {
 
     let menu = gio::Menu::new();
     menu.append_section(None, &document);
+    menu.append_section(None, &find);
     menu.append_section(None, &view);
     menu.append_section(None, &app);
     menu
