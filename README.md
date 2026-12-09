@@ -4,6 +4,7 @@ A GNOME Markdown viewer and editor written in Rust with GTK 4, libadwaita and We
 
 - Opens `.md` files rendered, in view mode.
 - **Ctrl+E** (or the pencil button) switches to edit mode: an editor and a live preview side by side.
+- Find (**Ctrl+F**) in the rendered page or, in edit mode, in the source, with Match Case and regular-expression options. Find and Replace (**Ctrl+H**) edits the source.
 - Renders math with KaTeX (`$x$`, `$$…$$`, `` $`x`$ ``, ```` ```math ````) and Mermaid diagrams (```` ```mermaid ````).
 - Exports to PDF (**Ctrl+Shift+E**) with selectable text and embedded fonts. Page size defaults to A4; Letter, Legal, A3, A5, landscape, margins and font size (6–24 pt, default 11) can be chosen per export or saved as the default.
 - Can make itself the default app for Markdown files, and always appears in Files' "Open With".
@@ -58,6 +59,9 @@ lectern --export-pdf notes.pdf notes.md  # export with the saved PDF defaults an
 | Ctrl+S | Save |
 | Ctrl+E | Toggle edit mode |
 | Ctrl+Shift+E | Export PDF |
+| Ctrl+F / Ctrl+H | Find / Find and Replace |
+| Enter, Ctrl+G / Shift+Enter, Ctrl+Shift+G | Next / previous match |
+| Escape | Close the find bar |
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Zoom preview |
 | Ctrl+W / Ctrl+Q | Close window / Quit |
 

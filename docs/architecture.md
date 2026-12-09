@@ -9,6 +9,7 @@ flowchart LR
     Files[Files or command line] --> App[Application]
     App --> Window[Document window]
     Window --> Editor[Source editor]
+    Window --> FindBar[Find bar]
     Window --> Preview[Preview web view]
     Window --> Document[Document service]
     Window --> Export[PDF export]
@@ -24,7 +25,8 @@ flowchart LR
 |---|---|
 | Application | Command line, opening files (one window per file), app actions, `--export-pdf` mode |
 | Document window | libadwaita layout, view and edit modes, actions and shortcuts, unsaved-changes guard. Every user-visible error passes through its single error sink, which logs and shows a toast. |
-| Source editor | GtkSourceView buffer. It is the single source of truth for the document text and its modified flag. |
+| Source editor | GtkSourceView buffer. It is the single source of truth for the document text and its modified flag. It also searches and replaces in the source. |
+| Find bar | Collects the query (text, match case, regular expression) and shows the match count. It does no searching itself. |
 | Markdown renderer | comrak (GitHub-flavoured Markdown, math, front matter), then ammonia. It has no GTK dependency and is unit-tested. |
 | Preview web view | Shows the HTML, counts render requests and reports when every render has finished. It also decides what happens to links. |
 | lectern scheme handler | Serves the embedded web assets, plus files from the open document's directory only |
@@ -54,6 +56,24 @@ sequenceDiagram
 - The page base URL is `lectern://doc/`, which maps to the document's directory, so relative images work. The handler refuses any path that resolves outside that directory. The web view has no `file://` access.
 - Untrusted Markdown is protected in two ways. Ammonia removes scripts, event handlers and `javascript:` links. The page's Content Security Policy only allows scripts from `lectern://app/`.
 - The web view never navigates away from the page. Web and mail links open in the browser, links to local Markdown files open in a new window, and links to a heading or footnote in the same document scroll the preview, whether activated by mouse, keyboard or a screen reader. Everything else is blocked.
+
+## Find and replace
+
+The find bar searches the pane the user is reading. In edit mode that is the Markdown source, and in view mode it is the rendered page. Only that pane shows matches. Replacing always edits the source, so Ctrl+H switches to edit mode.
+
+```mermaid
+flowchart LR
+    Bar[Find bar] -- query --> Window
+    Window -- edit mode --> Editor[GtkSourceView search]
+    Window -- view mode --> Page[Page script find]
+    Editor -- match count --> Bar
+    Page -- match count --> Bar
+```
+
+- The editor uses GtkSourceView's search context. Regular expressions use PCRE syntax, and `\0` to `\9` in the replacement insert captured groups. Replace All is a single undo step.
+- The page joins the visible text and maps each match back to DOM ranges, so a match can span inline formatting such as bold text. Text in different blocks is separated by a line break, so a match never runs from one paragraph into the next. Regular expressions use JavaScript syntax. Hidden MathML copies of formulas are skipped.
+- Matches are painted with the CSS Custom Highlight API, so the DOM is never modified. The page keeps the query and re-applies it after each render. WebKitGTK versions without that API (before 2.44) show only the current match, as the selection.
+- The print stylesheet makes the highlight colours transparent, so an open find bar never marks up an exported PDF.
 
 ## PDF export
 
