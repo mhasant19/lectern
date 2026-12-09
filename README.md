@@ -57,6 +57,7 @@ lectern --export-pdf notes.pdf notes.md  # export with the saved PDF defaults an
 |---|---|
 | Ctrl+O | Open |
 | Ctrl+S | Save |
+| Ctrl+R | Reload the file from disk |
 | Ctrl+E | Toggle edit mode |
 | Ctrl+Shift+E | Export PDF |
 | Ctrl+F / Ctrl+H | Find / Find and Replace |

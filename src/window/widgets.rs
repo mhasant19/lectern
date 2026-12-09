@@ -103,6 +103,7 @@ fn header_bar(title: &adw::WindowTitle) -> adw::HeaderBar {
 
 fn main_menu() -> gio::Menu {
     let document = gio::Menu::new();
+    document.append_item(&menu_item("Reload", "win.reload"));
     document.append_item(&menu_item("Export PDF…", "win.export-pdf"));
 
     let find = gio::Menu::new();

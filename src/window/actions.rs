@@ -14,6 +14,7 @@ use crate::settings::Settings;
 const ACCELS: &[(&str, &[&str])] = &[
     ("win.open", &["<Control>o"]),
     ("win.save", &["<Control>s"]),
+    ("win.reload", &["<Control>r"]),
     ("win.edit-mode", &["<Control>e"]),
     ("win.export-pdf", &["<Control><Shift>e"]),
     ("win.find", &["<Control>f"]),
@@ -36,8 +37,9 @@ pub fn primary_accel(action: &str) -> Option<&'static str> {
 }
 
 /// Actions that need an open document.
-const DOCUMENT_ACTIONS: [&str; 12] = [
+const DOCUMENT_ACTIONS: [&str; 13] = [
     "save",
+    "reload",
     "edit-mode",
     "export-pdf",
     "find",
@@ -56,6 +58,7 @@ pub fn install(window: &LecternWindow) {
 
     gtk_window.add_action(&simple(window, "open", LecternWindow::choose_file));
     gtk_window.add_action(&simple(window, "save", |w| w.report(w.save())));
+    gtk_window.add_action(&simple(window, "reload", LecternWindow::reload));
     gtk_window.add_action(&simple(window, "export-pdf", LecternWindow::choose_export));
     gtk_window.add_action(&simple(window, "make-default", LecternWindow::make_default));
     gtk_window.add_action(&simple(window, "zoom-in", |w| w.inner.preview.zoom(1)));
@@ -192,6 +195,24 @@ impl LecternWindow {
         self.inner.widgets.toasts.add_toast(toast);
     }
 
+    /// Re-reads the file from disk, e.g. after another program changed it.
+    /// Unsaved edits are only thrown away after the user agrees.
+    fn reload(&self) {
+        if self.inner.editor.is_modified() {
+            confirm_reload(self);
+        } else {
+            self.reload_now();
+        }
+    }
+
+    fn reload_now(&self) {
+        let Some(path) = self.inner.path.borrow().clone() else {
+            return;
+        };
+        log::info!("reloading {}", path.display());
+        self.open(&path);
+    }
+
     fn make_default(&self) {
         let result = default_app_service::make_default();
         let succeeded = result.is_ok();
@@ -285,6 +306,21 @@ fn confirm_discard(window: &LecternWindow) {
             this.close();
         }
     });
+    dialog.present(Some(&window.inner.widgets.window));
+}
+
+fn confirm_reload(window: &LecternWindow) {
+    let dialog = adw::AlertDialog::new(
+        Some("Reload File?"),
+        Some("Unsaved changes will be lost if you reload the file from disk."),
+    );
+    dialog.add_responses(&[("cancel", "_Cancel"), ("reload", "_Reload")]);
+    dialog.set_response_appearance("reload", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+
+    let this = window.clone();
+    dialog.connect_response(Some("reload"), move |_, _| this.reload_now());
     dialog.present(Some(&window.inner.widgets.window));
 }
 

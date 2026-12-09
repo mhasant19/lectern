@@ -24,7 +24,7 @@ flowchart LR
 | Component | Responsibility |
 |---|---|
 | Application | Command line, opening files (one window per file), app actions, `--export-pdf` mode |
-| Document window | libadwaita layout, view and edit modes, actions and shortcuts, unsaved-changes guard. Every user-visible error passes through its single error sink, which logs and shows a toast. |
+| Document window | libadwaita layout, view and edit modes, actions and shortcuts, reloading the file from disk, unsaved-changes guard (on close and on reload). Every user-visible error passes through its single error sink, which logs and shows a toast. |
 | Source editor | GtkSourceView buffer. It is the single source of truth for the document text and its modified flag. It also searches and replaces in the source. |
 | Find bar | Collects the query (text, match case, regular expression) and shows the match count. It does no searching itself. |
 | Markdown renderer | comrak (GitHub-flavoured Markdown, math, front matter), then ammonia. It has no GTK dependency and is unit-tested. |
