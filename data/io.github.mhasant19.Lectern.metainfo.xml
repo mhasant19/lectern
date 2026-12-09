@@ -27,6 +27,14 @@
   </developer>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.1.0" date="2026-12-09">
+      <description>
+        <ul>
+          <li>Find in the rendered page or the source (Ctrl+F) and find and replace (Ctrl+H), with Match Case and regular-expression options.</li>
+          <li>Reload the file from disk (Ctrl+R).</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-28">
       <description>
         <p>First release.</p>
